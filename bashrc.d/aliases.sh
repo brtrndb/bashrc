@@ -63,6 +63,9 @@ alias exiit='exit';
 
 # Git aliases.
 alias g="git";
+alias gti="git";
+alias it="git";
+alias gi="git";
 alias gd='git diff --ignore-space-at-eol';
 alias gl='git log --graph --abbrev-commit --oneline';
 alias gs='git status -sb';

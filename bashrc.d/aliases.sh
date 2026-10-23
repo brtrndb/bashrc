@@ -39,6 +39,8 @@ alias aa="source ~/.bashrc";
 
 alias env="env | sort"
 
+alias syslog="sudo tail -f /var/log/syslog";
+
 # Apt.
 alias apt-get="apt";
 alias apt-up="sudo apt update && sudo apt upgrade";

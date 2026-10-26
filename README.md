@@ -45,6 +45,7 @@ The `scripts/` folder contains some useful (or not) scripts. They are accessible
 
 - `coffee.sh`: Because you need coffee.
 - `extract.sh`: Extract archived file with correct command depending on file extension.
+- `fetch-all-git.sh`: Fetch every Git repos in a directory (default: current dir) and pull the ones on their default branch.
 - `history-clean.sh`: Empty your command line history and delete your `.bash_history`.
 - `history-stats.sh`: Show you most used command from `.bash_history`.
 

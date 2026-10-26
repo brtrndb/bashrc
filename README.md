@@ -48,6 +48,7 @@ The `scripts/` folder contains some useful (or not) scripts. They are accessible
 - `fetch-all-git.sh`: Fetch every Git repos in a directory (default: current dir) and pull the ones on their default branch.
 - `history-clean.sh`: Empty your command line history and delete your `.bash_history`.
 - `history-stats.sh`: Show you most used command from `.bash_history`.
+- `mem-free.sh`: Free kernel caches and reclaim least recently used memory from user session processes.
 
 ### Shell environment
 

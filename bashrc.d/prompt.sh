@@ -57,6 +57,9 @@ function get_git_status() {
 }
 
 function my_prompt() {
+  # Must come first: any other command resets $?.
+  local LAST_CMD_EXIT_CODE="$?";
+
   # Terminal title.
   local PS_TITLE="\\033]0;${PWD/$HOME/\~}\\007";
 
@@ -67,7 +70,6 @@ function my_prompt() {
   local PS_TIME="\\A${MAGENTA}|${RESET}";
 
   # Current user.
-  local LAST_CMD_EXIT_CODE="$?";
   local USER_COLOR=$([[ ${LAST_CMD_EXIT_CODE} = 0 ]] && echo "${CYAN}" || echo "${RED}");
   local PS_USER="${USER_COLOR}\\u${MAGENTA}@${USER_COLOR}\\H${MAGENTA}:${RESET}";
 

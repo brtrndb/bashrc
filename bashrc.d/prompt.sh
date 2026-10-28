@@ -1,16 +1,36 @@
 # Prompt.
 
 function get_git_status() {
-  local NB_FILES=$(git status --porcelain 2> /dev/null);
-  local NB_FILES_UNTRACKED=$(echo "${NB_FILES}" | grep -cE '^\?\?');
-  local NB_FILES_MODIFIED=$(echo "${NB_FILES}" | grep -cE '^(\ |A)M');
-  local NB_FILES_ADDED=$(echo "${NB_FILES}" | grep -cE '^(A|M)');
-  local NB_FILES_DELETED=$(echo "${NB_FILES}" | grep -cE '^\ ?D');
-  local NB_FILES_RENAMED=$(echo "${NB_FILES}" | grep -cE '^\ ?R');
-  local NB_FILES_CONFLICT=$(echo "${NB_FILES}" | grep -cE '^\ ?U');
-  local BRANCH_NAME=$(git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/\1/');
-  local NB_COMMIT_LOCAL=$(git cherry -v "origin/$BRANCH_NAME" 2> /dev/null | wc -l);
-  local NB_COMMIT_REMOTE=$(git log --oneline "HEAD..origin/$BRANCH_NAME" 2> /dev/null | wc -l);
+  local NB_FILES=0 NB_FILES_UNTRACKED=0 NB_FILES_MODIFIED=0 NB_FILES_ADDED=0;
+  local NB_FILES_DELETED=0 NB_FILES_RENAMED=0 NB_FILES_CONFLICT=0;
+  local NB_COMMIT_LOCAL=0 NB_COMMIT_REMOTE=0;
+  local BRANCH_NAME COMMIT_ID LINE XY;
+
+  # A single git call gives branch, ahead/behind and files. No optional locks, so it never blocks another git command.
+  while IFS= read -r LINE; do
+    [[ ${LINE} != "#"* ]] && ((++NB_FILES));
+    case "${LINE}" in
+      "# branch.oid "*) COMMIT_ID=${LINE#"# branch.oid "};;
+      "# branch.head "*) BRANCH_NAME=${LINE#"# branch.head "};;
+      "# branch.ab "*)
+        LINE=${LINE#"# branch.ab +"};
+        NB_COMMIT_LOCAL=${LINE% -*};
+        NB_COMMIT_REMOTE=${LINE#* -};;
+      "? "*) ((++NB_FILES_UNTRACKED));;
+      "u "*) ((++NB_FILES_CONFLICT));;
+      [12]" "*)
+        # XY is the staged then unstaged state; "." means unchanged.
+        XY=${LINE:2:2};
+        [[ ${XY:0:1} = [AM] ]] && ((++NB_FILES_ADDED));
+        [[ ${XY:1:1} = M ]] && ((++NB_FILES_MODIFIED));
+        [[ ${XY} = *D* ]] && ((++NB_FILES_DELETED));
+        [[ ${LINE:0:1} = 2 ]] && ((++NB_FILES_RENAMED));;
+    esac
+  done < <(git --no-optional-locks status --porcelain=v2 --branch 2> /dev/null);
+
+  if [[ ${BRANCH_NAME} = "(detached)" ]]; then
+    BRANCH_NAME=${COMMIT_ID:0:7};
+  fi
 
   local ICON_OK="✓";
   local ICON_UNTRACKED="?";
@@ -23,7 +43,7 @@ function get_git_status() {
   local ICON_REMOTE="⇂";
 
   local GIT_STATUS;
-  if [[ -z ${NB_FILES} ]]; then
+  if [[ ${NB_FILES} = 0 ]]; then
     GIT_STATUS+="${GREEN}${ICON_OK}${RESET}";
   fi
   if [[ ${NB_FILES_UNTRACKED} != 0 ]]; then
@@ -76,30 +96,19 @@ function my_prompt() {
   # Current directory & Git information.
   local CURRENT_DIR;
   local PS_CURRENT_LOCATION;
-  local IS_GIT_REPO=$(git rev-parse --is-inside-work-tree &>/dev/null && echo 0 || echo 1);
-  if [[ ${IS_GIT_REPO} = 0 ]]; then
-    local GIT_REPO_NAME;
-    local GIT_SUPER_PATH=$(git rev-parse --show-superproject-working-tree 2> /dev/null);
-    local IS_GIT_SUBMODULE=$([[ "${GIT_SUPER_PATH}" = "" ]] && echo "0" || echo "1");
-    if [[ "${IS_GIT_SUBMODULE}" = "0" ]]; then
-      local GIT_ROOT_PATH=$(git rev-parse --show-toplevel 2> /dev/null);
-      local GIT_ROOT_NAME=$(basename "${GIT_ROOT_PATH}");
+  local GIT_INFO;
+  # Fails outside a work tree (including inside .git/).
+  if GIT_INFO=$(git rev-parse --show-toplevel --show-prefix --show-superproject-working-tree 2> /dev/null); then
+    local GIT_ROOT_PATH GIT_PREFIX GIT_SUPER_PATH;
+    { read -r GIT_ROOT_PATH; read -r GIT_PREFIX; read -r GIT_SUPER_PATH; } <<< "${GIT_INFO}";
 
-      CURRENT_DIR=${PWD/${GIT_ROOT_PATH}/};
+    # The prefix is relative to the repo root, so it stays right when PWD goes through a symlink.
+    CURRENT_DIR="/${GIT_PREFIX%/}";
 
-      GIT_REPO_NAME="${GIT_ROOT_NAME}"
-    else
-      local GIT_SUPER_NAME=$(basename "${GIT_SUPER_PATH}");
-
-      local GIT_SUBMODULE_PATH=$(git rev-parse --show-toplevel 2> /dev/null);
-      local GIT_SUBMODULE_NAME=$(basename "${GIT_SUBMODULE_PATH}");
-
-      CURRENT_DIR=${PWD/${GIT_SUBMODULE_PATH}/};
-
-      GIT_REPO_NAME="${GIT_SUPER_NAME}/${GIT_SUBMODULE_NAME}"
-    fi;
-
-    CURRENT_DIR=$([[ "${CURRENT_DIR}" = "" ]] && echo "/" || echo "${CURRENT_DIR}");
+    local GIT_REPO_NAME="${GIT_ROOT_PATH##*/}";
+    if [[ -n "${GIT_SUPER_PATH}" ]]; then
+      GIT_REPO_NAME="${GIT_SUPER_PATH##*/}/${GIT_REPO_NAME}";
+    fi
 
     local GIT_STATUS=$(get_git_status);
 

@@ -116,7 +116,7 @@ function my_prompt() {
   local PS_SU="\$ > ";
 
   # Prompt.
-  PS1="${PS_TITLE}${PS_CHROOT}${PS_TIME}${PS_USER}${PS_CURRENT_LOCATION}${PS_SU}";
+  PS1="\\[${PS_TITLE}\\]${PS_CHROOT}${PS_TIME}${PS_USER}${PS_CURRENT_LOCATION}${PS_SU}";
 }
 
 # Export prompt.

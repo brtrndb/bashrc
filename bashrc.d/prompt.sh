@@ -120,4 +120,6 @@ function my_prompt() {
 }
 
 # Export prompt.
+# PS1 is fully built by my_prompt: don't expand it again, or a branch or directory named $(cmd) would run cmd.
+shopt -u promptvars;
 export PROMPT_COMMAND=my_prompt;
